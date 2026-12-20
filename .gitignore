@@ -1,0 +1,8 @@
+# 실행 결과물(영상·카드뉴스·문안)은 깃에 올리지 않는다 (Actions 아티팩트로 보관)
+output/
+__pycache__/
+*.pyc
+.venv/
+.env
+.DS_Store
+Thumbs.db

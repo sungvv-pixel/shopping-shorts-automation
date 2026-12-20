@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111114" />
+  <meta name="robots" content="noindex" />
+  <title>추천템 링크 모음</title>
+  <meta property="og:title" content="추천템 링크 모음" />
+  <meta property="og:description" content="인스타·스레드에서 소개한 상품 링크를 한곳에 모았습니다." />
+  <style>
+    :root {
+      --bg: #111114;
+      --card: #1c1c21;
+      --card-2: #24242b;
+      --text: #f5f5f7;
+      --muted: #a6a6b0;
+      --accent: #ffd400;
+      --accent-ink: #1a1a1a;
+      --naver: #03c75a;
+      --line: #2f2f38;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+    header { padding: 34px 0 14px; text-align: center; }
+    header h1 { font-size: 26px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .notice {
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      background: #211f16;
+      border: 1px solid #4a4322;
+      border-radius: 14px;
+      color: #e8dfb8;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .notice b { color: var(--accent); }
+
+    .list { display: flex; flex-direction: column; gap: 14px; }
+
+    .item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .thumb {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: var(--card-2);
+    }
+    .body { padding: 16px 16px 18px; }
+    .name { font-size: 18px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.01em; }
+    .memo { margin: 0 0 14px; color: var(--muted); font-size: 14px; white-space: pre-line; }
+
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      flex: 1 1 140px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .btn-coupang { background: #ff5a2a; color: #fff; }
+    .btn-naver { background: var(--naver); color: #fff; }
+    .btn:active { transform: scale(0.98); }
+
+    .sns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .sns a {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--line);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 48px 16px;
+      background: var(--card);
+      border: 1px dashed var(--line);
+      border-radius: 20px;
+      font-size: 14.5px;
+    }
+
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: #7c7c88;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    footer .updated { color: #9a9aa6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 id="page-title">추천템 링크 모음</h1>
+      <p id="page-subtitle">인스타·스레드에서 소개한 상품 링크를 한곳에 모았습니다.</p>
+    </header>
+
+    <div class="notice" id="notice">
+      <b>[광고]</b> 이 페이지의 링크는 <b>쿠팡 파트너스</b> · <b>네이버 쇼핑 커넥트</b> 활동의 일환으로,
+      링크를 통해 구매하시면 일정액의 수수료를 제공받을 수 있습니다. 상품 가격에는 영향이 없습니다.
+    </div>
+
+    <main class="list" id="list">
+      <div class="empty">불러오는 중…</div>
+    </main>
+
+    <footer>
+      <div class="updated" id="updated"></div>
+      <div>이 페이지는 새 상품이 올라오면 자동으로 업데이트됩니다.</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var listEl = document.getElementById("list");
+      var titleEl = document.getElementById("page-title");
+      var subtitleEl = document.getElementById("page-subtitle");
+      var updatedEl = document.getElementById("updated");
+
+      function esc(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function safeUrl(url) {
+        var u = String(url || "").trim();
+        return /^https?:\/\//i.test(u) ? u : "";
+      }
+
+      function renderItem(item) {
+        var coupang = safeUrl(item.url);
+        var naver = safeUrl(item.naver_url);
+        var youtube = safeUrl(item.youtube);
+        var instagram = safeUrl(item.instagram);
+        var threads = safeUrl(item.threads);
+
+        var imageHtml = "";
+        if (item.image) {
+          imageHtml =
+            '<img class="thumb" loading="lazy" alt="' + esc(item.name) + '" src="' + esc(item.image) +
+            '" onerror="this.style.display=\'none\'" />';
+        }
+
+        var buttons = "";
+        if (coupang) {
+          buttons += '<a class="btn btn-coupang" href="' + esc(coupang) + '" target="_blank" rel="sponsored noopener noreferrer">쿠팡에서 보기 →</a>';
+        }
+        if (naver) {
+          buttons += '<a class="btn btn-naver" href="' + esc(naver) + '" target="_blank" rel="sponsored noopener noreferrer">네이버에서 보기 →</a>';
+        }
+
+        var sns = "";
+        if (youtube) sns += '<a href="' + esc(youtube) + '" target="_blank" rel="noopener noreferrer">▶ 유튜브 쇼츠</a>';
+        if (instagram) sns += '<a href="' + esc(instagram) + '" target="_blank" rel="noopener noreferrer">◎ 인스타그램</a>';
+        if (threads) sns += '<a href="' + esc(threads) + '" target="_blank" rel="noopener noreferrer">@ 스레드</a>';
+
+        return (
+          '<article class="item">' +
+            imageHtml +
+            '<div class="body">' +
+              '<h2 class="name">' + esc(item.name || "추천템") + '</h2>' +
+              (item.memo ? '<p class="memo">' + esc(item.memo) + '</p>' : "") +
+              (buttons ? '<div class="btns">' + buttons + '</div>' : "") +
+              (sns ? '<div class="sns">' + sns + '</div>' : "") +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function render(data) {
+        if (data.title) {
+          titleEl.textContent = data.title;
+          document.title = data.title;
+        }
+        if (data.subtitle) subtitleEl.textContent = data.subtitle;
+        updatedEl.textContent = data.updated ? "마지막 업데이트: " + data.updated : "";
+
+        var items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+          listEl.innerHTML =
+            '<div class="empty">아직 등록된 상품이 없습니다.<br />첫 상품이 올라오면 여기에 나타납니다.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(renderItem).join("");
+      }
+
+      fetch("./links.json?_=" + Date.now(), { cache: "no-store" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(render)
+        .catch(function () {
+          listEl.innerHTML =
+            '<div class="empty">목록을 불러오지 못했습니다.<br />잠시 후 새로고침해 주세요.</div>';
+        });
+    })();
+  </script>
+</body>
+</html>
