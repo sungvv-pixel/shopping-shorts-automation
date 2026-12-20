@@ -1,0 +1,108 @@
+name: 쇼핑 쇼츠 자동화 (방식 A)
+
+# 매일 한국 시간 09:00 / 14:00 / 19:00 에 자동 실행
+# (GitHub 의 cron 은 UTC 기준이라 KST 09:00 = 00:00 UTC, 14:00 = 05:00 UTC, 19:00 = 10:00 UTC)
+on:
+  schedule:
+    - cron: "0 0,5,10 * * *"
+  # Actions 탭에서 [Run workflow] 버튼으로 직접 실행할 수 있게 한다 (첫 테스트용)
+  workflow_dispatch: {}
+
+# docs/links.json 과 썸네일을 저장소에 자동 커밋·푸시하기 위해 쓰기 권한을 준다
+permissions:
+  contents: write
+
+# 실행이 겹쳐서 같은 상품이 두 번 처리되지 않게 한 줄로 세운다
+concurrency:
+  group: shopping-shorts-automation
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 저장소 내려받기
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: FFmpeg · 한글 폰트 설치
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-nanum fonts-noto-cjk
+
+      - name: 파이썬 패키지 설치
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 파이프라인 실행
+        id: pipeline
+        env:
+          # ── AI (필수) ──
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ secrets.ANTHROPIC_MODEL }}
+          # ── 구글 시트 · 드라이브 (필수) ──
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          SHEET_NAME: ${{ secrets.SHEET_NAME }}
+          DRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_ROOT_FOLDER_ID }}
+          # ── 유튜브 쇼츠 (선택) ──
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ secrets.YOUTUBE_PRIVACY_STATUS }}
+          # ── 인스타그램 릴스 · 카드뉴스 (선택) ──
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          # ── 스레드 Threads (선택) ──
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_AI_LABEL: ${{ secrets.THREADS_AI_LABEL }}
+          # ── GitHub Pages 공개 주소 (인스타·스레드 미디어용) ──
+          PUBLIC_MEDIA_BASE_URL: ${{ secrets.PUBLIC_MEDIA_BASE_URL }}
+          PUBLIC_LINKS_URL: ${{ secrets.PUBLIC_LINKS_URL }}
+          # ── 음성(선택) ──
+          TTS_VOICE: ${{ secrets.TTS_VOICE }}
+          TTS_RATE: ${{ secrets.TTS_RATE }}
+        run: python main.py
+
+      - name: 네이버 클립 복붙용 문안을 실행 요약에 표시
+        if: always()
+        run: |
+          if [ -f output/naver_clip_ready.txt ]; then
+            {
+              echo "## 📝 네이버 클립 복붙용 문안"
+              echo ""
+              echo '```'
+              cat output/naver_clip_ready.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: "결과 파일 보관 (아티팩트: 영상·카드뉴스·문안)"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-${{ github.run_number }}
+          path: output/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: docs 변경사항 커밋·푸시 (links.json · 썸네일)
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "docs 폴더에 변경 없음 — 커밋 생략"
+          else
+            git commit -m "chore: 상품 링크·썸네일 자동 업데이트 ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M'))"
+            git push
+          fi
