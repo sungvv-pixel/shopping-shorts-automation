@@ -113,6 +113,11 @@ def main() -> int:
         f"쿠팡링크={'있음' if product['link'] else '없음'} · 네이버링크={'있음' if product['naver_link'] else '없음'}"
     )
 
+    # 번호가 TEST 로 시작하는 행은 게시 채널 설정 전에 만드는 '테스트 행'으로 본다.
+    # (게시 채널이 하나도 없어도 영상·카드뉴스·네이버 클립 문안까지 끝까지 만들고,
+    #  공개 링크 페이지(docs/links.json)에는 올리지 않는다)
+    is_test_row = str(product.get("no") or "").strip().upper().startswith("TEST")
+
     disclosures = config.disclosures_for(product) or [config.DISCLOSURE_COUPANG]
     disc_text = config.disclosure_text(product)
     slug = _slug(product)
@@ -149,7 +154,7 @@ def main() -> int:
             print(f"🃏 카드뉴스 {len(card_paths)}장 완성: {[p.name for p in card_paths]}")
 
         # ⑤ 공개 미디어 준비 (인스타·스레드용) + 링크 페이지 썸네일
-        cover_rel = _copy_cover(images, card_paths, slug)
+        cover_rel = "" if is_test_row else _copy_cover(images, card_paths, slug)
         need_public = publish.instagram_configured() or publish.threads_configured()
         public_urls = _publish_public_media(slug, video_path, card_paths, need_public)
         media_copies = public_urls["copied"]
@@ -193,15 +198,20 @@ def main() -> int:
             warnings.append("스레드 설정 없음")
             print("⚠️ 스레드 Secrets 가 없어 스레드 게시는 건너뜁니다.")
 
-        if not done:
+        if not done and is_test_row:
+            print("⚠️ 게시된 채널이 없습니다. (테스트 행이므로 게시는 건너뛰고 영상·카드뉴스·문안만 만듭니다)")
+        elif not done:
             raise RuntimeError(
                 "유튜브·인스타·스레드 중 게시된 채널이 하나도 없습니다. "
                 "GitHub Secrets 에 최소 한 채널은 설정해 주세요."
             )
 
-        # ⑨ 링크 모음 페이지(docs/links.json)에 새 상품 버튼 추가
-        item = publish.add_link(product, done, slug, cover_rel)
-        print(f"🔗 docs/links.json 에 '{item['name']}' 추가 (썸네일: {cover_rel})")
+        # ⑨ 링크 모음 페이지(docs/links.json)에 새 상품 버튼 추가 (테스트 행은 공개 페이지에 올리지 않는다)
+        if is_test_row:
+            print("🧪 테스트 행이므로 docs/links.json(링크 모음 페이지)에는 추가하지 않습니다.")
+        else:
+            item = publish.add_link(product, done, slug, cover_rel)
+            print(f"🔗 docs/links.json 에 '{item['name']}' 추가 (썸네일: {cover_rel})")
 
         # ⑩ 네이버 클립 복붙용 문안 저장 (공식 업로드 API가 없어 직접 올리도록)
         clip_file = publish.write_naver_clip_ready(run_dir, content, product, video_path, card_paths)
@@ -214,8 +224,11 @@ def main() -> int:
             print("       " + line)
 
         # ⑪ 구글 시트 상태 기록
-        channel_list = ", ".join(CHANNEL_KO.get(k, k) for k in done)
-        status = f"완료 ({channel_list})"
+        if done:
+            channel_list = ", ".join(CHANNEL_KO.get(k, k) for k in done)
+            status = f"완료 ({channel_list})"
+        else:
+            status = "완료 (게시 없음·테스트)"
         if warnings:
             status += " · 참고: " + ", ".join(warnings)
         publish.update_sheet_status(product, status, set_time=True)

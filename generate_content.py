@@ -2,7 +2,7 @@
 
 환경변수
 - ANTHROPIC_API_KEY : Anthropic Console 에서 발급한 API 키 (필수)
-- ANTHROPIC_MODEL   : 사용할 모델 (기본 claude-sonnet-4-5)
+- ANTHROPIC_MODEL   : 사용할 모델 (기본 claude-sonnet-5-5)
 - PUBLIC_LINKS_URL  : 인스타·스레드 프로필 링크 페이지 주소 (캡션 안내문에 사용, 선택)
 
 지켜야 할 규칙(프롬프트에 강제 + 코드에서 한 번 더 검사)
@@ -23,7 +23,7 @@ from typing import Any
 
 import config
 
-DEFAULT_MODEL = "claude-sonnet-4-5"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 SYSTEM_PROMPT = f"""너는 한국어 쇼핑 숏폼(유튜브 쇼츠·인스타그램 릴스·카드뉴스·스레드·네이버 클립) 카피라이터다.
 아래 [절대 규칙]을 어떤 상황에서도 어기지 마라.
@@ -41,7 +41,7 @@ SYSTEM_PROMPT = f"""너는 한국어 쇼핑 숏폼(유튜브 쇼츠·인스타�
    - 쿠팡 파트너스: {config.DISCLOSURE_COUPANG}
    - 네이버 쇼핑 커넥트: {config.DISCLOSURE_NAVER}
 6. 말투는 담백한 한국어 존댓말(~해요/~합니다). 이모지와 특수문자는 남발하지 않는다.
-7. 출력은 반드시 지정한 저장 도구(save_shorts_content) 호출로만 한다."""
+7. 출력은 반드시 지정한 저장 도구(save_shorts_content)를 호출해서만 한다. 도구 호출 없이 일반 텍스트로 답하지 않는다."""
 
 # 『직접 써봤다』는 식의 표현·과장 표현을 걸러 내기 위한 검사 목록
 BANNED_PHRASES = [
@@ -54,6 +54,8 @@ BANNED_PHRASES = [
 SAVE_TOOL = {
     "name": "save_shorts_content",
     "description": "쇼츠·릴스·카드뉴스·스레드·네이버 클립에 쓸 최종 콘텐츠를 저장한다.",
+    # Sonnet 5.5 부터는 강제 도구 호출 대신 auto + strict 도구를 쓴다.
+    "strict": True,
     "input_schema": {
         "type": "object",
         "properties": {
@@ -72,8 +74,6 @@ SAVE_TOOL = {
             },
             "cards": {
                 "type": "array",
-                "minItems": 4,
-                "maxItems": 6,
                 "description": "인스타·스레드 카드뉴스 4~6장. 첫 장은 표지(짧은 제목), 중간은 핵심 포인트 2~4장, 마지막 장은 안내(CTA).",
                 "items": {
                     "type": "object",
@@ -82,6 +82,7 @@ SAVE_TOOL = {
                         "body": {"type": "string", "description": "카드 본문 2~3줄 (60자 이내)"},
                     },
                     "required": ["title", "body"],
+                    "additionalProperties": False,
                 },
             },
             "youtube": {
@@ -96,6 +97,7 @@ SAVE_TOOL = {
                     },
                 },
                 "required": ["title", "description", "tags"],
+                "additionalProperties": False,
             },
             "instagram": {
                 "type": "object",
@@ -108,6 +110,7 @@ SAVE_TOOL = {
                     },
                 },
                 "required": ["caption", "hashtags"],
+                "additionalProperties": False,
             },
             "threads_text": {
                 "type": "string",
@@ -126,12 +129,14 @@ SAVE_TOOL = {
                     },
                 },
                 "required": ["title", "caption", "tags"],
+                "additionalProperties": False,
             },
         },
         "required": [
             "hook", "narration", "subtitles", "cards", "youtube", "instagram",
             "threads_text", "naver_clip",
         ],
+        "additionalProperties": False,
     },
 }
 
@@ -165,7 +170,8 @@ def _build_user_prompt(product: dict[str, Any]) -> str:
         "7. threads_text 는 180자 이내의 짧은 후킹 본문 2~4줄 (링크·대가성 문구는 코드가 붙임).\n"
         "8. naver_clip 은 네이버 클립용 제목(30자 이내)·설명(2~3줄)·태그 8~12개.\n"
         "9. 대가성 문구·링크·#Shorts·해시태그는 코드가 자동으로 붙이니 넣지 않아도 됩니다.\n"
-        "10. 직접 써본 것처럼 쓰지 말 것, 과장·허위 수치 금지 — 위 [절대 규칙]을 다시 한번 지켜 주세요."
+        "10. 직접 써본 것처럼 쓰지 말 것, 과장·허위 수치 금지 — 위 [절대 규칙]을 다시 한번 지켜 주세요.\n"
+        "11. 반드시 save_shorts_content 도구를 호출해 결과를 저장하세요. 텍스트만으로 답하지 마세요."
     )
 
 
@@ -181,12 +187,16 @@ def _call_claude(product: dict[str, Any], extra_note: str = "") -> dict[str, Any
     if extra_note:
         user_prompt += "\n\n[추가 주의] " + extra_note
 
+    # Claude Sonnet 5.5 부터는 강제 도구 호출(tool_choice type "tool"/"any")이 400 오류로 거부된다.
+    # → tool_choice auto + strict 도구(strict: true) 조합으로 바꿨고, thinking 은 기본(adaptive) 대신
+    #   between_tools 로 두어 응답 전 추론을 끈다(빠르고 저렴). max_tokens 는 thinking 블록까지 감안해 4000.
     message = client.messages.create(
         model=_model_name(),
-        max_tokens=2600,
+        max_tokens=4000,
         system=SYSTEM_PROMPT,
         tools=[SAVE_TOOL],
-        tool_choice={"type": "tool", "name": "save_shorts_content"},
+        tool_choice={"type": "auto"},
+        thinking={"type": "between_tools"},
         messages=[{"role": "user", "content": user_prompt}],
     )
 

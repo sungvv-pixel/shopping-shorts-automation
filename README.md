@@ -256,7 +256,7 @@ shopping-shorts-automation/
 3. **Billing(결제)** 에서 크레딧을 충전해야 API가 동작합니다. (Claude 유료 구독과 API 결제는 별개입니다. $5부터 충전 가능)
 4. 비용은 15초 대본 1건에 **몇 원~십몇 원 수준**입니다. 하루 3건이면 한 달에 **수천 원 이내**로 끝납니다.
 
-> `ANTHROPIC_MODEL` Secret은 비워 두면 기본값 `claude-sonnet-4-5` 를 씁니다. 다른 모델로 바꾸고 싶을 때만 넣으세요.
+> `ANTHROPIC_MODEL` Secret은 비워 두면 기본값 `claude-sonnet-5-5` 를 씁니다. 다른 모델로 바꾸고 싶을 때만 넣으세요.
 
 ---
 
@@ -291,7 +291,7 @@ shopping-shorts-automation/
 | Secret 이름 | 필수 여부 | 설명 |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | **필수** | Claude API 키 (`sk-ant-...`) |
-| `ANTHROPIC_MODEL` | 선택 | 비우면 `claude-sonnet-4-5` |
+| `ANTHROPIC_MODEL` | 선택 | 비우면 `claude-sonnet-5-5` |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | **필수** | 서비스 계정 JSON 파일 내용 **전체** (중괄호 `{`부터 `}`까지) |
 | `SPREADSHEET_ID` | **필수** | 구글 시트 주소의 `/d/` 와 `/edit` 사이 문자열 |
 | `SHEET_NAME` | 선택 | 시트 탭 이름. 비우면 `상품` |
