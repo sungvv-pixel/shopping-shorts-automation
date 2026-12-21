@@ -219,8 +219,10 @@ def parse_pending_product(values: list[list[str]]) -> dict[str, Any] | None:
         if not name:
             continue  # 빈 줄은 건너뜀
         status = row[cols[COL_STATUS]].strip()
-        if status:
-            continue  # 이미 처리한 상품
+        # 빈칸 또는 '대기' 만 아직 미리보기를 만들지 않은 상품으로 본다.
+        # ('승인대기' · '승인됨' · '보류' · '완료 ...' · '오류: ...' 는 건너뜀)
+        if status and status != config.STATUS_WAIT:
+            continue  # 이미 처리했거나 다른 단계의 상품
 
         def cell(logical: str) -> str:
             idx = cols.get(logical)
@@ -251,6 +253,49 @@ def parse_pending_product(values: list[list[str]]) -> dict[str, Any] | None:
 def fetch_next_product() -> dict[str, Any] | None:
     """다음에 처리할 상품 1개를 돌려준다. 없으면 None."""
     return parse_pending_product(read_sheet_values())
+
+
+def parse_approved_product(values: list[list[str]]) -> dict[str, Any] | None:
+    """시트 값 전체에서 '업로드상태'가 '승인됨'으로 시작하는 첫 상품을 뽑는다. 없으면 None."""
+    if not values:
+        return None
+    header = values[0]
+    cols = find_header_columns(header)
+    if COL_STATUS not in cols or COL_NAME not in cols:
+        return None
+    width = len(header)
+    for row_index in range(1, len(values)):
+        row = _pad(values[row_index], width)
+        name = row[cols[COL_NAME]].strip()
+        if not name:
+            continue
+        status = row[cols[COL_STATUS]].strip()
+        if not status.startswith(config.STATUS_APPROVED):
+            continue
+
+        def cell(logical: str) -> str:
+            idx = cols.get(logical)
+            return row[idx].strip() if idx is not None else ""
+
+        return {
+            "row": row_index + 1,
+            "no": cell(COL_NO),
+            "name": name,
+            "memo": cell(COL_MEMO),
+            "link": cell(COL_LINK),
+            "naver_link": cell(COL_NAVER),
+            "folder_id": cell(COL_FOLDER),
+            "format": cell(COL_FORMAT),
+            "status_col": column_letter(cols[COL_STATUS]),
+            "time_col": column_letter(cols[COL_TIME]) if COL_TIME in cols else "",
+            "status": status,
+        }
+    return None
+
+
+def fetch_approved_product() -> dict[str, Any] | None:
+    """승인 화면에서 '승인됨'으로 바뀌어 게시를 기다리는 상품 1개. 없으면 None."""
+    return parse_approved_product(read_sheet_values())
 
 
 def parse_formats(value: str) -> dict[str, bool]:

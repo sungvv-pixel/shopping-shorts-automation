@@ -14,7 +14,15 @@ ROOT_DIR = Path(__file__).resolve().parent
 DOCS_DIR = ROOT_DIR / "docs"
 MEDIA_DIR = DOCS_DIR / "media"          # GitHub Pages 로 공개되는 미디어 폴더
 LINKS_JSON = DOCS_DIR / "links.json"    # 인스타·스레드 프로필 링크 모음 데이터
+PREVIEW_JSON = DOCS_DIR / "preview.json"  # 승인 화면이 읽는 미리보기 목록 (GitHub Pages 공개)
 OUTPUT_DIR = ROOT_DIR / "output"        # 실행 결과물 보관 (깃에 올라가지 않음)
+
+# ── 승인 흐름 상태값 (시트 '업로드상태' 컬럼) ───────────────────────────
+# 흐름: 대기(빈칸 포함) → 승인대기 → 승인됨 → 완료  /  승인대기 → 보류
+STATUS_WAIT = "대기"                    # 빈칸도 같은 뜻으로 본다
+STATUS_PENDING_APPROVAL = "승인대기"    # 영상·카드뉴스·문구 생성 완료, 승인 화면에서 확인 대기
+STATUS_APPROVED = "승인됨"              # 승인 화면에서 승인함 → 다음 실행에서 게시
+STATUS_HOLD = "보류"                    # 승인 화면에서 보류함 → 게시하지 않음
 
 # ── 공정위 대가성 문구 (고정, 문장을 임의로 바꾸지 말 것) ────────────────
 # 쿠팡 파트너스: 쿠팡 파트너스 운영정책이 요구하는 표준 문구
@@ -61,6 +69,18 @@ def env(name: str, default: str | None = None, required: bool = False) -> str:
 def sheet_name() -> str:
     """구글 시트의 탭 이름 (기본값: 상품)."""
     return env("SHEET_NAME", default="상품")
+
+
+def public_media_base_url() -> str:
+    """GitHub Pages 공개 주소. PUBLIC_MEDIA_BASE_URL 시크릿이 비어 있으면 Pages 기본 주소를 쓴다."""
+    base = env("PUBLIC_MEDIA_BASE_URL").rstrip("/")
+    if base:
+        return base
+    repo = env("GITHUB_REPOSITORY", default="sungvv-pixel/shopping-shorts-automation")
+    owner, _, name = repo.partition("/")
+    if name == f"{owner}.github.io":
+        return f"https://{owner}.github.io"
+    return f"https://{owner}.github.io/{name}"
 
 
 def max_images() -> int:
