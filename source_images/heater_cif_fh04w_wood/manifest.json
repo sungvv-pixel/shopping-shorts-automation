@@ -1,0 +1,10 @@
+{
+  "name": "시프이컴 PTC 미니 온풍기 (CIF-FH04W, 우드)",
+  "note": "드라이브 저장용량 초과로 저장소에서 내려받는 상품 사진 4장. 01=원목 책상 연출컷(사용자 제공 캡처 크롭), 02=공식 메인컷, 03=과열 방지 붉은 발열컷, 04=전면 안전 그릴 확대컷.",
+  "images": [
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/heater_cif_fh04w_wood/01_hero_desk.jpg",
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/heater_cif_fh04w_wood/02_product_main.jpg",
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/heater_cif_fh04w_wood/03_red_glow.jpg",
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/heater_cif_fh04w_wood/04_safety_grill.jpg"
+  ]
+}

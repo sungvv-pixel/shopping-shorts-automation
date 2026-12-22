@@ -15,6 +15,8 @@ import io
 import json
 import re
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -361,16 +363,94 @@ def resolve_image_folder(drive, folder_id: str, product_name: str) -> str:
     return folders[0]["id"]
 
 
+# ──────────────────────────────────────────────────────────────────────
+# 사진 출처가 URL 인 경우 (드라이브 저장용량이 꽉 찼을 때의 대체 경로)
+#   시트 '사진폴더ID' 칸에 http(s) 주소를 적으면 드라이브 대신 그 주소에서 사진을 받는다.
+#   - .json 으로 끝나면 {"images": ["https://...", ...]} (또는 주소 배열) 매니페스트
+#   - 그 밖에는 쉼표·줄바꿈·공백으로 구분한 이미지 URL 목록
+# ──────────────────────────────────────────────────────────────────────
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
+
+
+def _http_get(url: str) -> tuple[bytes, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": "shopping-shorts-automation"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        return resp.read(), ctype
+
+
+def _collect_image_urls(source: str) -> list[str]:
+    text = source.strip()
+    if text.lower().endswith(".json"):
+        try:
+            raw, _ = _http_get(text)
+        except Exception as exc:  # noqa: BLE001
+            raise ProductError(f"사진 목록({text})을 내려받지 못했습니다: {exc}") from exc
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ProductError(f"사진 목록 JSON({text})을 해석하지 못했습니다: {exc}") from exc
+        if isinstance(data, dict):
+            data = data.get("images") or data.get("urls") or []
+        if not isinstance(data, list):
+            raise ProductError(f"사진 목록 JSON({text})에 이미지 주소 배열이 없습니다.")
+        return [str(u).strip() for u in data if str(u).strip().startswith(("http://", "https://"))]
+    return [u for u in re.split(r"[\s,]+", text) if u.startswith(("http://", "https://"))]
+
+
+def download_images_from_urls(source: str, dest_dir: str | Path, max_images: int | None = None) -> list[Path]:
+    """URL 매니페스트(또는 URL 목록)에서 상품 이미지를 최대 max_images 장 내려받는다."""
+    limit = max_images or config.max_images()
+    dest = Path(dest_dir)
+    dest.mkdir(parents=True, exist_ok=True)
+    urls = _collect_image_urls(source)
+    if not urls:
+        raise ProductError(f"사진 주소({source})에서 이미지 URL 을 찾지 못했습니다.")
+
+    saved: list[Path] = []
+    for url in urls:
+        if len(saved) >= limit:
+            break
+        try:
+            data, ctype = _http_get(url)
+        except Exception as exc:  # noqa: BLE001
+            raise ProductError(f"사진을 내려받지 못했습니다({url}): {exc}") from exc
+        if not data:
+            continue
+        if ctype and not ctype.startswith("image/") and ctype != "application/octet-stream":
+            raise ProductError(f"이미지가 아닌 응답({ctype})을 받았습니다: {url}")
+        name = urllib.parse.unquote(url.split("?", 1)[0].rsplit("/", 1)[-1]) or f"image_{len(saved) + 1}"
+        suffix = Path(name).suffix.lower()
+        if suffix not in IMAGE_SUFFIXES:
+            suffix = MIME_EXT.get(ctype, ".jpg")
+        if suffix == ".jpeg":
+            suffix = ".jpg"
+        out_path = dest / f"{len(saved) + 1:02d}_{_safe_name(Path(name).stem)}{suffix}"
+        out_path.write_bytes(data)
+        saved.append(out_path)
+
+    if not saved:
+        raise ProductError("사진 주소에서 이미지를 내려받지 못했습니다.")
+    return saved
+
+
 def download_product_images(
     folder_id: str,
     product_name: str,
     dest_dir: str | Path,
     max_images: int | None = None,
 ) -> list[Path]:
-    """드라이브 폴더에서 상품 이미지를 최대 max_images 장 내려받는다."""
+    """드라이브 폴더에서 상품 이미지를 최대 max_images 장 내려받는다.
+
+    '사진폴더ID' 칸이 http(s) 주소이면 드라이브 대신 그 주소(URL 매니페스트/목록)에서 받는다.
+    """
     limit = max_images or config.max_images()
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
+
+    source = (folder_id or "").strip()
+    if source.startswith(("http://", "https://")):
+        return download_images_from_urls(source, dest, limit)
 
     drive = get_drive_service()
     folder = resolve_image_folder(drive, folder_id, product_name)
