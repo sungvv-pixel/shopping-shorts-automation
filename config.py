@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -72,8 +73,14 @@ def sheet_name() -> str:
 
 
 def public_media_base_url() -> str:
-    """GitHub Pages 공개 주소. PUBLIC_MEDIA_BASE_URL 시크릿이 비어 있으면 Pages 기본 주소를 쓴다."""
-    base = env("PUBLIC_MEDIA_BASE_URL").rstrip("/")
+    """GitHub Pages 공개 주소. PUBLIC_MEDIA_BASE_URL 시크릿이 비어 있으면 Pages 기본 주소를 쓴다.
+
+    README 예시처럼 시크릿 값 끝에 `/media` 가 붙어 있거나 주소 중간에 공백이 섞여 있어도
+    (이 함수를 쓰는 쪽이 뒤에 `/media/파일명` 을 붙이므로) 저장소 기본 주소까지만 남긴다.
+    """
+    base = re.sub(r"\s+", "", env("PUBLIC_MEDIA_BASE_URL")).rstrip("/")
+    if base.endswith("/media"):
+        base = base[: -len("/media")].rstrip("/")
     if base:
         return base
     repo = env("GITHUB_REPOSITORY", default="sungvv-pixel/shopping-shorts-automation")
