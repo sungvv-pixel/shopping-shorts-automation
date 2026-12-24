@@ -1,0 +1,9 @@
+{
+  "name": "필립스 보풀제거기 GC-026 (블루)",
+  "note": "REAL-2 상품 사진 3장. 01=쿠팡 메인 이미지(정면), 02=필립스 공식 이미지(비스듬한 각도), 03=커터 헤드 확대컷(01에서 잘라 확대). 모두 흰 배경 1080x1920로 정리.",
+  "images": [
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/philips_gc026_blue/01_main.jpg",
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/philips_gc026_blue/02_angle.jpg",
+    "https://raw.githubusercontent.com/sungvv-pixel/shopping-shorts-automation/main/source_images/philips_gc026_blue/03_detail_head.jpg"
+  ]
+}
