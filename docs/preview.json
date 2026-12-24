@@ -1,85 +1,85 @@
 {
-  "updated": "2026-12-24 14:51",
+  "updated": "2026-12-24 14:54",
   "items": [
     {
-      "id": "item_20261224_145110_REAL2",
+      "id": "item_20261224_145428_REAL2",
       "row": 4,
       "no": "REAL-2",
       "name": "필립스 보풀제거기 GC-026 (블루)",
       "memo": "분당 최대 8,800회 회전 3중날, 넓은 칼날 면(절삭면적 13cm), 3가지 크기 보풀 제거망, 섬세한 옷감용 높이 조절 캡, 분리형 대용량 보풀함, 청소 브러시 포함, AA 배터리 2개 동봉(건전지식), 80×123×58mm·196g, 니트·코트·담요 등 의류 보풀 제거",
       "format": "둘다",
-      "created": "2026-12-24 14:51",
-      "video": "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_reels.mp4",
+      "created": "2026-12-24 14:54",
+      "video": "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_reels.mp4",
       "cards": [
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_01.jpg",
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_02.jpg",
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_03.jpg",
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_04.jpg",
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_05.jpg",
-        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145110_REAL2_card_06.jpg"
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_01.jpg",
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_02.jpg",
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_03.jpg",
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_04.jpg",
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_05.jpg",
+        "https://sungvv-pixel.github.io/shopping-shorts-automation/media/item_20261224_145428_REAL2_card_06.jpg"
       ],
       "content": {
         "voice": "ko-KR-SunHiNeural",
         "voice_rate": "+14%",
         "voice_pitch": "+2Hz",
-        "voice_reason": "살림 꿀템이라 밝고 친근한 여성 목소리",
+        "voice_reason": "살림 꿀템이라 밝고 친근한 여성 성우로 선택",
         "disclosure": "[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
         "disclosures": [
           "[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
         ],
         "has_coupang": true,
         "has_naver": false,
-        "hook": "니트 보풀, 아직도 손으로 떼세요?",
-        "narration": "니트나 코트에 보풀이 올라왔다면 보풀제거기를 살펴보세요. 필립스 GC-026은 3중날에 넓은 칼날 면, 3가지 크기 제거망을 갖췄어요. 섬세한 옷감용 높이 조절 캡에 분리형 보풀함, 청소 브러시도 포함입니다.",
+        "hook": "니트에 보풀 올라왔다면?",
+        "narration": "니트랑 코트에 보풀이 올라왔나요? 분당 최대 8,800회 회전하는 3중날이에요. 옷감에 맞춰 높이를 조절하는 캡이 있고, 분리형 보풀함에 건전지도 들어 있습니다.",
         "subtitles": [
-          "니트 코트에",
-          "보풀이 올라왔다면?",
-          "필립스 GC-026",
-          "3중날 넓은 칼날 면",
-          "3가지 크기 제거망",
+          "니트·코트 보풀?",
+          "분당 최대",
+          "8,800회 회전",
+          "3중날 구조",
           "높이 조절 캡",
-          "분리형 보풀함"
+          "분리형 보풀함",
+          "건전지 동봉"
         ],
         "cards": [
           {
-            "title": "니트 보풀, 어떻게 하세요?",
-            "body": "필립스 보풀제거기 GC-026 핵심만 정리했어요."
+            "title": "니트 보풀 고민이라면",
+            "body": "필립스 보풀제거기 GC-026 (블루)\n핵심만 짧게 정리했어요"
           },
           {
-            "title": "3중날 + 넓은 칼날 면",
-            "body": "분당 최대 8,800회 회전 3중날, 절삭면적 13cm 구조예요."
+            "title": "3중날 · 분당 최대 8,800회",
+            "body": "분당 최대 8,800회 회전하는 3중날\n절삭면적 13cm의 넓은 칼날 면"
           },
           {
             "title": "옷감에 맞춰 조절",
-            "body": "3가지 크기 제거망과 섬세한 옷감용 높이 조절 캡이 있어요."
+            "body": "섬세한 옷감용 높이 조절 캡\n3가지 크기의 보풀 제거망 구성"
           },
           {
             "title": "관리도 간편하게",
-            "body": "분리형 대용량 보풀함과 청소 브러시가 포함돼요."
+            "body": "분리형 대용량 보풀함\n청소 브러시와 AA 배터리 2개 동봉"
           },
           {
-            "title": "크기와 구성 확인",
-            "body": "80×123×58mm, 196g, AA 배터리 2개 동봉(건전지식)이에요."
+            "title": "크기와 무게 확인",
+            "body": "80×123×58mm, 196g\n니트·코트·담요 등에 사용해요"
           },
           {
             "title": "자세한 정보는 링크에서",
-            "body": "가격·옵션은 프로필 링크의 상품 페이지에서 확인하세요."
+            "body": "가격·구성은 변동될 수 있어요\n프로필 링크의 상품 페이지에서 확인하세요"
           }
         ],
         "youtube": {
-          "title": "필립스 보풀제거기 GC-026 블루 3중날 특징 정리 #Shorts",
-          "description": "니트·코트·담요 보풀 제거에 쓰는 필립스 보풀제거기 GC-026 특징을 정리했어요.\n3중날, 3가지 크기 제거망, 높이 조절 캡, 분리형 보풀함이 있어요.\n건전지식(AA 2개 동봉)이라 구성은 상품 페이지에서 확인하세요.\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8\n\n👉 더 많은 추천템 모음: https://sungvv-pixel.github.io/shopping-shorts-automation/\n\n#Shorts #광고",
+          "title": "필립스 보풀제거기 GC-026 블루 | 니트·코트 보풀 정리 #Shorts",
+          "description": "필립스 보풀제거기 GC-026(블루)의 특징을 짧게 정리했어요.\n분당 최대 8,800회 회전 3중날, 높이 조절 캡, 분리형 보풀함, 청소 브러시 포함.\nAA 배터리 2개가 동봉된 건전지식이에요. 자세한 구성은 상품 페이지에서 확인하세요.\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8\n\n👉 더 많은 추천템 모음: https://sungvv-pixel.github.io/shopping-shorts-automation/\n\n#Shorts #광고",
           "tags": [
             "필립스보풀제거기",
-            "GC-026",
             "보풀제거기",
+            "GC-026",
             "니트보풀",
             "코트보풀",
             "담요보풀",
-            "3중날",
             "건전지식보풀제거기",
+            "3중날",
+            "옷관리",
             "생활꿀템",
-            "겨울옷관리",
             "Shorts",
             "광고",
             "쿠팡파트너스",
@@ -87,27 +87,27 @@
           ]
         },
         "instagram": {
-          "caption": "니트 보풀, 아직도 손으로 떼세요?\n필립스 보풀제거기 GC-026 특징을 정리했어요.\n3중날, 3가지 크기 제거망, 높이 조절 캡, 분리형 보풀함까지 구성돼 있어요.\nAA 배터리 2개 동봉(건전지식)이에요.\n자세한 정보는 프로필 링크에서 확인하세요.\n\n상품 정보와 링크는 프로필의 링크 모음에서 확인하세요.\nhttps://sungvv-pixel.github.io/shopping-shorts-automation/\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+          "caption": "니트·코트에 보풀이 올라왔다면 이 기준부터 확인해 보세요.\n필립스 보풀제거기 GC-026은 분당 최대 8,800회 회전하는 3중날 구성이에요.\n섬세한 옷감용 높이 조절 캡, 분리형 대용량 보풀함, 청소 브러시가 포함돼요.\nAA 배터리 2개가 동봉된 건전지식이에요.\n자세한 정보는 프로필 링크에서 확인하세요.\n\n상품 정보와 링크는 프로필의 링크 모음에서 확인하세요.\nhttps://sungvv-pixel.github.io/shopping-shorts-automation/\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
           "hashtags": [
             "#필립스보풀제거기",
             "#보풀제거기",
             "#GC026",
             "#니트관리",
             "#코트관리",
-            "#담요",
+            "#담요보풀",
+            "#옷관리",
             "#생활꿀템",
             "#살림템",
             "#겨울옷관리",
-            "#옷관리",
             "#광고",
             "#쿠팡파트너스",
             "#추천템"
           ]
         },
-        "threads_text": "니트 보풀 올라올 때마다 손으로 떼고 계세요?\n필립스 GC-026은 3중날, 3가지 크기 제거망, 옷감용 높이 조절 캡을 갖춘 보풀제거기예요.\n분리형 보풀함과 청소 브러시도 포함이에요.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8\n\n더 많은 추천템: https://sungvv-pixel.github.io/shopping-shorts-automation/\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+        "threads_text": "니트나 코트에 보풀이 올라왔을 때, 보풀제거기는 뭘 보고 고르세요?\n필립스 GC-026은 분당 최대 8,800회 회전 3중날에 높이 조절 캡, 분리형 보풀함이 있어요.\n건전지(AA 2개)도 동봉되어 있어요.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8\n\n더 많은 추천템: https://sungvv-pixel.github.io/shopping-shorts-automation/\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
         "naver_clip": {
-          "title": "필립스 보풀제거기 GC-026 블루 특징",
-          "caption": "니트·코트·담요 보풀 제거용 필립스 GC-026을 정리했어요.\n3중날, 3가지 크기 제거망, 높이 조절 캡, 분리형 보풀함이 있어요.\n자세한 정보는 상품 페이지에서 확인하세요.\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8",
+          "title": "필립스 보풀제거기 GC-026 블루 정리",
+          "caption": "분당 최대 8,800회 회전 3중날, 높이 조절 캡, 분리형 보풀함 구성을 정리했어요.\n니트·코트·담요 보풀 정리용이고 AA 배터리 2개가 동봉돼요.\n자세한 구성은 상품 페이지에서 확인하세요.\n\n[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n\n👉 쿠팡 상품 링크: https://link.coupang.com/a/jJHEtmPog8",
           "tags": [
             "필립스보풀제거기",
             "보풀제거기",
@@ -115,10 +115,10 @@
             "니트보풀",
             "코트보풀",
             "담요보풀",
-            "3중날",
             "건전지식",
+            "3중날",
+            "옷관리",
             "생활꿀템",
-            "겨울옷관리",
             "네이버클립",
             "추천템"
           ]
