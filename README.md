@@ -36,7 +36,8 @@ shopping-shorts-automation/
 ├── requirements.txt          ← 필요한 파이썬 패키지 목록
 ├── config.py                 ← 공통 설정·대가성 문구·시트 컬럼명
 ├── fetch_product.py          ← ① 시트에서 다음 상품 읽기 + ② 드라이브 사진 내려받기
-├── generate_content.py       ← ③ Claude로 대본·제목·카드·스레드·네이버 클립 문구 생성
+├── generate_content.py       ← ③ Claude로 대본·제목·카드·스레드·네이버 클립 문구 생성 (+ 성우 자동 선택)
+├── voice_select.py           ← 상품 분위기별 무료 한국어 성우·속도·높낮이 검증(안전 범위 클램핑)
 ├── make_media.py             ← ④ 음성(TTS) + 9:16 영상(광고 배지·대가성 문구·자막) + 카드뉴스
 ├── publish.py                ← ⑤ 유튜브·인스타·스레드 업로드, ⑥ 링크 페이지 갱신, ⑦ 네이버 클립 문안, ⑧ 시트 기록
 ├── main.py                   ← 위 전체를 순서대로 실행하는 메인 스크립트
@@ -314,8 +315,8 @@ shopping-shorts-automation/
 | `THREADS_AI_LABEL` | 선택 | `true` 면 AI 콘텐츠 라벨 자동 표시. 기본 `false` |
 | `PUBLIC_MEDIA_BASE_URL` | 인스타·스레드 미디어에 필요 | `https://아이디.github.io/저장소이름/media` (끝에 `/` 없이) |
 | `PUBLIC_LINKS_URL` | 권장 | `https://아이디.github.io/저장소이름` (캡션·설명의 링크 안내문에 사용) |
-| `TTS_VOICE` | 선택 | 비우면 `ko-KR-SunHiNeural`(여성). 남성: `ko-KR-InJoonNeural` |
-| `TTS_RATE` | 선택 | 비우면 `+0%`. `+10%`처럼 조절 |
+| `TTS_VOICE` | 선택 | 비워두면 **상품마다 자동 선택**(기본 `ko-KR-SunHiNeural` / `ko-KR-InJoonNeural` / `ko-KR-HyunsuMultilingualNeural`). 특정 성우로 고정하려면 그 이름을 넣으세요 |
+| `TTS_RATE` | 선택 | 비워두면 **상품마다 자동 선택**(+5%~+18%). 고정하려면 `+10%`처럼 넣으세요 |
 | `IG_API_VERSION` | 선택 | 비우면 `v21.0` |
 | `MAX_IMAGES` | 선택 | 상품당 사진 수. 비우면 `4` (1~6) |
 
@@ -457,7 +458,12 @@ shopping-shorts-automation/
 현재 네이버 클립은 외부 자동 업로드용 공개 API가 없습니다. 그래서 영상과 `naver_clip_ready.txt`(제목·설명·태그)를 만들고, 폰에서 30초 복붙으로 올리는 방식입니다. 나중에 네이버가 API를 공개하면 `publish.py`에 함수 하나만 추가하면 됩니다.
 
 **Q. AI 목소리를 바꾸고 싶어요.**
-Secrets `TTS_VOICE`를 바꾸면 됩니다. 한국어 무료 음성 예: `ko-KR-SunHiNeural`(여성, 기본), `ko-KR-InJoonNeural`(남성), `ko-KR-HyunsuMultilingualNeural`. 말 속도는 `TTS_RATE`(`+5%` 등).
+기본은 **상품마다 자동 선택**입니다. Claude가 상품명·특징메모·대본 분위기를 보고 무료 한국어 성우 3명 중 하나를 고르고, 말 속도(`voice_rate`, +5%~+18%)와 높낮이(`voice_pitch`, -4Hz~+5Hz)도 안전 범위 안에서 함께 맞춥니다(범위를 벗어나면 코드가 기본값 `+12%` / `+0Hz`로 클램핑·폴백).
+- `ko-KR-SunHiNeural` (여성, 밝고 친근): 살림·뷰티·주방·계절·감성·생활꿀템
+- `ko-KR-InJoonNeural` (남성, 힘 있고 신뢰감): IT·전자기기·공구·차량·캠핑·운동
+- `ko-KR-HyunsuMultilingualNeural` (남성, 차분하고 또박또박): 비교·분석·정보성·국가지원금·절세·건강
+
+특정 성우로 **고정**하고 싶으면 Secrets `TTS_VOICE`에 그 이름을 넣으세요(비우거나 `auto`면 자동 선택). 말 속도도 고정하려면 `TTS_RATE`(`+10%` 등)를 넣으면 되고, 비우면 콘텐츠별 자동 선택을 씁니다. 실행 로그에 `🎙️ 성우 … · 속도 … · 높낮이 … · 이유: …` 한 줄이 찍힙니다.
 
 **Q. 상품 사진이 1장뿐이어도 되나요?**
 됩니다. 그 1장을 장면마다 다른 움직임(줌인·줌아웃·옆으로 이동)으로 반복 사용합니다. 3~4장이 훨씬 보기 좋습니다.

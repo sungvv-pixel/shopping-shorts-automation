@@ -22,8 +22,15 @@ import re
 from typing import Any
 
 import config
+import voice_select
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
+
+# 성우 자동 선택 안내 (voice_select.VOICES 가 단일 원본)
+VOICE_GUIDE = "\n".join(
+    f"   - {name} ({info['label']}): {info['fit']}"
+    for name, info in voice_select.VOICES.items()
+)
 
 SYSTEM_PROMPT = f"""너는 한국어 쇼핑 숏폼(유튜브 쇼츠·인스타그램 릴스·카드뉴스·스레드·네이버 클립) 카피라이터다.
 아래 [절대 규칙]을 어떤 상황에서도 어기지 마라.
@@ -41,7 +48,12 @@ SYSTEM_PROMPT = f"""너는 한국어 쇼핑 숏폼(유튜브 쇼츠·인스타�
    - 쿠팡 파트너스: {config.DISCLOSURE_COUPANG}
    - 네이버 쇼핑 커넥트: {config.DISCLOSURE_NAVER}
 6. 말투는 담백한 한국어 존댓말(~해요/~합니다). 이모지와 특수문자는 남발하지 않는다.
-7. 출력은 반드시 지정한 저장 도구(save_shorts_content)를 호출해서만 한다. 도구 호출 없이 일반 텍스트로 답하지 않는다."""
+7. 출력은 반드시 지정한 저장 도구(save_shorts_content)를 호출해서만 한다. 도구 호출 없이 일반 텍스트로 답하지 않는다.
+8. 성우 자동 선택: 상품명·특징메모·대본 톤을 보고 무료 한국어 성우 3명 중 가장 어울리는 한 명을 voice 로 고른다.
+{VOICE_GUIDE}
+   - voice_rate 는 "+5%" ~ "+18%" 사이에서 고른다: 밝은 후킹·살림 꿀템은 "+14%"~"+16%", IT·전자기기·리뷰는 "+10%"~"+12%", 차분한 비교·정보성은 "+5%"~"+8%".
+   - voice_pitch 는 "-4Hz" ~ "+5Hz" 사이에서 고른다: 밝고 귀여운 꿀템은 "+3Hz"~"+4Hz", 신뢰감·차분한 설명은 "-2Hz"~"-3Hz", 기본은 "+0Hz". 과하게 틀면 로봇처럼 들리니 절대 과장하지 않는다.
+   - voice_reason 에는 그 성우·속도·높낮이를 고른 이유를 한 줄(40자 이내)로 적는다."""
 
 # 『직접 써봤다』는 식의 표현·과장 표현을 걸러 내기 위한 검사 목록
 BANNED_PHRASES = [
@@ -59,6 +71,23 @@ SAVE_TOOL = {
     "input_schema": {
         "type": "object",
         "properties": {
+            "voice": {
+                "type": "string",
+                "enum": list(voice_select.VOICES.keys()),
+                "description": "상품 분위기에 어울리는 무료 한국어 성우 1명. 위 [성우 자동 선택] 기준에 따라 고른다.",
+            },
+            "voice_rate": {
+                "type": "string",
+                "description": "나레이션 말 속도. '+5%' ~ '+18%' 사이 정수 퍼센트 (예: '+15%').",
+            },
+            "voice_pitch": {
+                "type": "string",
+                "description": "목소리 높낮이. '-4Hz' ~ '+5Hz' 사이 (예: '+3Hz', '-2Hz', '+0Hz').",
+            },
+            "voice_reason": {
+                "type": "string",
+                "description": "성우·속도·높낮이를 그렇게 고른 이유 한 줄 (40자 이내)",
+            },
             "hook": {
                 "type": "string",
                 "description": "첫 2초에 시선을 끄는 후킹 한 문장 (25자 이내)",
@@ -133,6 +162,7 @@ SAVE_TOOL = {
             },
         },
         "required": [
+            "voice", "voice_rate", "voice_pitch", "voice_reason",
             "hook", "narration", "subtitles", "cards", "youtube", "instagram",
             "threads_text", "naver_clip",
         ],
@@ -171,7 +201,9 @@ def _build_user_prompt(product: dict[str, Any]) -> str:
         "8. naver_clip 은 네이버 클립용 제목(30자 이내)·설명(2~3줄)·태그 8~12개.\n"
         "9. 대가성 문구·링크·#Shorts·해시태그는 코드가 자동으로 붙이니 넣지 않아도 됩니다.\n"
         "10. 직접 써본 것처럼 쓰지 말 것, 과장·허위 수치 금지 — 위 [절대 규칙]을 다시 한번 지켜 주세요.\n"
-        "11. 반드시 save_shorts_content 도구를 호출해 결과를 저장하세요. 텍스트만으로 답하지 마세요."
+        "11. 반드시 save_shorts_content 도구를 호출해 결과를 저장하세요. 텍스트만으로 답하지 마세요.\n"
+        "12. voice 는 상품 분위기에 맞는 성우 1명(위 [성우 자동 선택] 기준), voice_rate 는 +5%~+18%, "
+        "voice_pitch 는 -4Hz~+5Hz 범위에서 대본 톤에 맞게 고르고, voice_reason 에 한 줄로 이유를 적으세요."
     )
 
 
@@ -400,7 +432,16 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
             })
     cards = cards[:6]
 
+    # ── 성우·속도·높낮이 (허용 목록·안전 범위 밖이면 클램핑·기본값 폴백) ──
+    chosen_voice = voice_select.resolve(
+        raw.get("voice"), raw.get("voice_rate"), raw.get("voice_pitch"), raw.get("voice_reason")
+    )
+
     return {
+        "voice": chosen_voice["voice"],
+        "voice_rate": chosen_voice["voice_rate"],
+        "voice_pitch": chosen_voice["voice_pitch"],
+        "voice_reason": chosen_voice["voice_reason"],
         "disclosure": disc_text,
         "disclosures": disclosures,
         "has_coupang": bool(link),
@@ -467,6 +508,10 @@ if __name__ == "__main__":
         "naver_link": "https://naver.me/example",
     }
     demo_raw = {
+        "voice": "ko-KR-InJoonNeural",
+        "voice_rate": "+11%",
+        "voice_pitch": "+1Hz",
+        "voice_reason": "IT·전자기기 제품이라 힘 있고 신뢰감 있는 남성 성우 선택",
         "hook": "책상 위 작은 선풍기, 이렇게 생겼습니다.",
         "narration": "여름 책상 위에 두기 좋은 미니 선풍기입니다. 크기는 작지만 바람은 세 단계로 조절되고요. USB로 충전해서 들고 다니기 편합니다. 자세한 건 상품 페이지에서 확인하세요.",
         "subtitles": ["여름 책상 위 미니 선풍기", "3단계 바람 조절", "USB 충전으로 휴대 편리", "자세한 건 상품 페이지에서"],

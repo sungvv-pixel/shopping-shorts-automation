@@ -26,6 +26,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 import config
+import voice_select
 
 # ── 규격 ───────────────────────────────────────────────────────────────
 W, H = 1080, 1920            # 쇼츠·릴스 세로 영상
@@ -298,8 +299,20 @@ def draw_ad_badge(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float = 1.0)
 # ──────────────────────────────────────────────────────────────────────
 # 음성 (edge-tts)
 # ──────────────────────────────────────────────────────────────────────
-def synthesize_voice(text: str, out_mp3: str | Path, voice: str | None = None) -> Path:
-    """edge-tts 로 한국어 나레이션 mp3 를 만든다. 실패하면 최대 3번 재시도."""
+def synthesize_voice(
+    text: str,
+    out_mp3: str | Path,
+    voice: str | None = None,
+    voice_rate: str | None = None,
+    voice_pitch: str | None = None,
+    voice_reason: str | None = None,
+) -> Path:
+    """edge-tts 로 한국어 나레이션 mp3 를 만든다. 실패하면 최대 3번 재시도.
+
+    voice/voice_rate/voice_pitch 는 generate_content.py 가 상품 분위기에 맞게 고른 값이다.
+    허용 목록·안전 범위를 벗어나거나 빠졌으면 voice_select.resolve 가 기본값으로 폴백·클램핑한다.
+    선택된 성우·속도·높낮이·이유는 한 줄로 출력한다.
+    """
     try:
         import edge_tts
     except ImportError as exc:  # pragma: no cover
@@ -307,14 +320,17 @@ def synthesize_voice(text: str, out_mp3: str | Path, voice: str | None = None) -
 
     out_path = Path(out_mp3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    voice = voice or config.env("TTS_VOICE", default="ko-KR-SunHiNeural") or "ko-KR-SunHiNeural"
-    rate = config.env("TTS_RATE", default="+0%") or "+0%"
+    chosen = voice_select.resolve(voice, voice_rate, voice_pitch, voice_reason)
+    voice = chosen["voice"]
+    rate = chosen["voice_rate"]
+    pitch = chosen["voice_pitch"]
     clean_text = re.sub(r"\s+", " ", str(text or "")).strip()
     if not clean_text:
         raise RuntimeError("나레이션 대본이 비어 있어 음성을 만들 수 없습니다.")
+    print("🎙️ " + voice_select.summary_line(chosen))
 
     async def _run():
-        communicate = edge_tts.Communicate(clean_text, voice=voice, rate=rate)
+        communicate = edge_tts.Communicate(clean_text, voice=voice, rate=rate, pitch=pitch)
         await communicate.save(str(out_path))
 
     last_error: Exception | None = None

@@ -260,7 +260,14 @@ def build_preview(product: dict) -> int:
         video_path: Path | None = None
         card_paths: list[Path] = []
         if formats["reels"]:
-            audio = make_media.synthesize_voice(content["narration"], run_dir / "narration.mp3")
+            audio = make_media.synthesize_voice(
+                content["narration"],
+                run_dir / "narration.mp3",
+                voice=content.get("voice"),
+                voice_rate=content.get("voice_rate"),
+                voice_pitch=content.get("voice_pitch"),
+                voice_reason=content.get("voice_reason"),
+            )
             video_path = make_media.build_reels_video(
                 images, audio, content, run_dir / "reels.mp4", disclosure=disc_text
             )
