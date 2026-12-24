@@ -98,7 +98,7 @@ SAVE_TOOL = {
             },
             "subtitles": {
                 "type": "array",
-                "description": "나레이션을 순서대로 4~7개 장면 자막으로 나눈 것. 각 18자 이내, 다 합치면 narration 과 같은 내용.",
+                "description": "나레이션을 순서대로 4~7개 장면 자막으로 나눈 것. 각 10자 이내(띄어쓰기 포함, 영상 한 줄에 꽉 차게 들어가야 함), 다 합치면 narration 과 같은 내용.",
                 "items": {"type": "string"},
             },
             "cards": {
@@ -193,7 +193,7 @@ def _build_user_prompt(product: dict[str, Any]) -> str:
         "요청 사항:\n"
         "1. hook 은 첫 2초에 궁금증을 남기는 한 문장으로.\n"
         "2. narration 은 정보 전달 중심의 담백한 존댓말 15초 분량. 특징 메모에 없는 사실은 절대 지어내지 마세요.\n"
-        "3. subtitles 는 narration 을 장면 순서대로 4~7개로 나눈 자막. 각 18자 이내.\n"
+        "3. subtitles 는 narration 을 장면 순서대로 4~7개로 나눈 자막. 각 10자 이내(띄어쓰기 포함, 한 줄에 들어가야 함). 단어나 숫자 중간에서 끊지 마세요.\n"
         "4. cards 는 카드뉴스 4~6장(표지 1 + 핵심 포인트 + 마지막 안내장).\n"
         "5. youtube.title 은 검색될 만한 핵심 단어 포함, 40자 이내. youtube.description 은 2~4줄.\n"
         "6. instagram.caption 은 첫 줄이 후킹인 3~5줄. 링크는 캡션에 넣지 말고 '프로필 링크' 안내만.\n"
@@ -294,6 +294,48 @@ def _find_banned_phrases(text: str) -> list[str]:
     return [p for p in BANNED_PHRASES if p in text]
 
 
+# 영상 자막 한 줄에 들어가는 글자 수 (글자 높이 약 90px, 좌우 여백 60px → 약 10.6자)
+MAX_SUBTITLE_CHARS = 11
+
+
+def _clean_text(value: Any) -> str:
+    """모델이 문자열 안에 '\\n' 처럼 두 번 이스케이프한 줄바꿈을 진짜 줄바꿈으로 고친다."""
+    text = str(value or "")
+    return text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", " ").strip()
+
+
+def _split_long_subtitle(text: str, max_len: int = MAX_SUBTITLE_CHARS) -> list[str]:
+    """한 줄 자막이 너무 길면 공백(띄어쓰기)에서만 나눈다. 숫자·단어 중간에서 끊지 않는다."""
+    text = text.strip()
+    if len(text) <= max_len:
+        return [text]
+    tokens = text.split()
+    if len(tokens) < 2:
+        return [text]
+    best: tuple[int, list[str]] | None = None
+    for i in range(1, len(tokens)):
+        left = " ".join(tokens[:i])
+        right = " ".join(tokens[i:])
+        if len(left) <= max_len and len(right) <= max_len:
+            balance = abs(len(left) - len(right))
+            if best is None or balance < best[0]:
+                best = (balance, [left, right])
+    if best:
+        return best[1]
+    parts: list[str] = []
+    cur = ""
+    for tok in tokens:
+        cand = f"{cur} {tok}".strip()
+        if cur and len(cand) > max_len:
+            parts.append(cur)
+            cur = tok
+        else:
+            cur = cand
+    if cur:
+        parts.append(cur)
+    return parts
+
+
 def _clean_hashtags(tags: list[str], extra: list[str], limit: int = 15) -> list[str]:
     out: list[str] = []
     for raw in list(tags or []) + extra:
@@ -339,22 +381,30 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
     disc_text = "\n".join(disclosures)
     link_lines = _link_lines(product)
 
-    hook = str(raw.get("hook") or "").strip()
-    narration = str(raw.get("narration") or "").strip()
+    hook = _clean_text(raw.get("hook"))
+    narration = _clean_text(raw.get("narration"))
     if not narration:
         raise RuntimeError("생성된 나레이션이 비어 있습니다.")
 
-    subtitles = [str(s).strip() for s in (raw.get("subtitles") or []) if str(s).strip()]
+    subtitles = [_clean_text(s) for s in (raw.get("subtitles") or []) if _clean_text(s)]
     if len(subtitles) < 2:
         subtitles = split_subtitles(narration)
+    # 한 줄을 넘는 자막은 띄어쓰기에서만 나눈다 (두 줄로 잘리거나 숫자가 끊기지 않게)
+    fitted: list[str] = []
+    for s in subtitles:
+        parts = _split_long_subtitle(s)
+        if len(parts) > 1:
+            print(f"⚠️ 한 줄을 넘는 자막을 나눔: '{s}' → {parts}")
+        fitted.extend(parts)
+    subtitles = fitted
 
     # ── 유튜브 ──
     yt_raw = raw.get("youtube") or {}
-    yt_title = re.sub(r"\s*#\s*Shorts\s*", " ", str(yt_raw.get("title") or "")).strip()
+    yt_title = re.sub(r"\s*#\s*Shorts\s*", " ", _clean_text(yt_raw.get("title"))).strip()
     yt_title = yt_title.replace("#Shorts", "").strip() or (product.get("name") or "추천템")
     yt_title = yt_title[:92].strip() + " #Shorts"
 
-    yt_desc_parts = [str(yt_raw.get("description") or "").strip(), disc_text]
+    yt_desc_parts = [_clean_text(yt_raw.get("description")), disc_text]
     yt_desc_parts.extend(link_lines)
     if links_url:
         yt_desc_parts.append(f"👉 더 많은 추천템 모음: {links_url}")
@@ -371,7 +421,7 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
 
     # ── 인스타그램 ──
     ig_raw = raw.get("instagram") or {}
-    ig_caption_body = str(ig_raw.get("caption") or "").strip()
+    ig_caption_body = _clean_text(ig_raw.get("caption"))
     ig_parts = [ig_caption_body]
     if links_url:
         ig_parts.append(f"상품 정보와 링크는 프로필의 링크 모음에서 확인하세요.\n{links_url}")
@@ -383,7 +433,7 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
     ig_hashtags = _clean_hashtags(ig_raw.get("hashtags") or [], ig_extras)
 
     # ── 스레드(Threads) ── 글자 수 제한 500자, 첫 URL 이 링크 미리보기가 된다
-    threads_body = str(raw.get("threads_text") or hook or narration).strip()
+    threads_body = _clean_text(raw.get("threads_text")) or hook or narration
     threads_hook = threads_body.splitlines()[0].strip() if threads_body else ""
     threads_extra_tail = "\n".join(link_lines + [disc_text])
     # 본문 + 링크 + 문구 합계가 500자를 넘지 않게 본문을 줄인다
@@ -399,9 +449,9 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
 
     # ── 네이버 클립(직접 업로드용 문안) ──
     clip_raw = raw.get("naver_clip") or {}
-    clip_title = str(clip_raw.get("title") or yt_title.replace("#Shorts", "")).strip()
+    clip_title = _clean_text(clip_raw.get("title")) or yt_title.replace("#Shorts", "").strip()
     clip_title = re.sub(r"\s*#\s*Shorts\s*", " ", clip_title).strip()[:40] or (product.get("name") or "추천템")
-    clip_caption_body = str(clip_raw.get("caption") or yt_raw.get("description") or "").strip()
+    clip_caption_body = _clean_text(clip_raw.get("caption")) or _clean_text(yt_raw.get("description"))
     clip_caption = "\n\n".join(p for p in [clip_caption_body, disc_text, "\n".join(link_lines)] if p).strip()
     clip_tags = _clean_tags(clip_raw.get("tags") or [], limit=10)
     for extra_tag in ["네이버클립", "추천템", "쇼핑커넥트"]:
@@ -418,8 +468,8 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
     cards: list[dict[str, str]] = []
     for c in cards_raw:
         if isinstance(c, dict):
-            title = str(c.get("title") or "").strip()
-            body = str(c.get("body") or "").strip()
+            title = _clean_text(c.get("title"))
+            body = _clean_text(c.get("body"))
             if title or body:
                 cards.append({"title": title, "body": body})
     if len(cards) < 4:
@@ -479,14 +529,27 @@ def generate_content(product: dict[str, Any]) -> dict[str, Any]:
             " ".join(str(c.get("body") or "") for c in (raw.get("cards") or []) if isinstance(c, dict)),
         ]
     )
+    notes: list[str] = []
     banned = _find_banned_phrases(check_text)
     if banned:
         print(f"⚠️ 금지 표현 발견({', '.join(banned)}) → 표현을 순화해 다시 생성합니다.")
-        note = (
+        notes.append(
             "이전 초안에 '" + "', '".join(banned) + "' 같은 표현이 들어 있었습니다. "
             "거짓 경험담·과장·단정 표현을 모두 빼고 다시 작성하세요."
         )
-        raw = _call_claude(product, extra_note=note)
+    long_subs = [
+        str(s).strip() for s in (raw.get("subtitles") or [])
+        if len(str(s or "").strip()) > MAX_SUBTITLE_CHARS
+    ]
+    if long_subs:
+        print(f"⚠️ 한 줄 자막({MAX_SUBTITLE_CHARS}자)을 넘는 자막 발견: {long_subs} → 짧게 다시 생성합니다.")
+        notes.append(
+            "이전 초안의 자막 " + ", ".join(f"'{s}'" for s in long_subs)
+            + " 은 너무 길어 영상에서 두 줄로 잘립니다. subtitles 는 각각 띄어쓰기 포함 10자 이내로, "
+            "단어나 숫자 중간에서 끊기지 않게 다시 나눠 주세요."
+        )
+    if notes:
+        raw = _call_claude(product, extra_note=" ".join(notes))
 
     content = finalize_content(raw, product)
 
