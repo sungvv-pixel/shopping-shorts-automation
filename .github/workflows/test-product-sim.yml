@@ -1,0 +1,62 @@
+name: "Test Product Profit Simulation"
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run simulation
+        run: |
+          python3 - <<'PY'
+          import json
+          from decimal import Decimal, ROUND_HALF_UP
+          D = Decimal
+          won = lambda x: int(D(x).quantize(D("1"), rounding=ROUND_HALF_UP))
+
+          p = {
+              "id": "TEST-SIM-001",
+              "name": "[테스트] 겨울용 미니 손난로 (가상 데이터)",
+              "supply_price": 12000,
+              "sale_price": 24900,
+              "shipping_cost": 3000,
+              "platform_fee_rate": D("0.055"),
+              "payment_fee_rate": D("0.025"),
+          }
+
+          platform_fee = won(D(p["sale_price"]) * p["platform_fee_rate"])
+          payment_fee = won(D(p["sale_price"]) * p["payment_fee_rate"])
+          total_cost = p["supply_price"] + p["shipping_cost"] + platform_fee + payment_fee
+          net_profit = p["sale_price"] - total_cost
+          margin = (D(net_profit) / D(p["sale_price"]) * 100).quantize(D("0.01"), rounding=ROUND_HALF_UP)
+
+          print("=" * 60)
+          print("[TEST] 상품 수익 시뮬레이션 (가상 데이터 · 실제 등록/게시/결제 없음)")
+          print("=" * 60)
+          print(f"상품명   : {p['name']}")
+          print(f"공급가격 : {p['supply_price']:,}원")
+          print(f"판매가격 : {p['sale_price']:,}원")
+          print(f"배송비(판매자 부담 가정) : {p['shipping_cost']:,}원")
+          print(f"플랫폼 수수료 5.5% : {platform_fee:,}원")
+          print(f"결제수수료 2.5% 예시 : {payment_fee:,}원")
+          print(f"총 비용  : {total_cost:,}원")
+          print(f"예상 순이익 : {net_profit:,}원")
+          print(f"마진율 : {margin}%")
+          print("=" * 60)
+          print(json.dumps({
+              "test_only": True, "product_id": p["id"], "product_name": p["name"],
+              "supply_price": p["supply_price"], "sale_price": p["sale_price"],
+              "shipping_cost": p["shipping_cost"], "platform_fee": platform_fee,
+              "payment_fee": payment_fee, "total_cost": total_cost,
+              "expected_net_profit": net_profit, "margin_rate_percent": float(margin),
+          }, ensure_ascii=False, indent=2))
+          PY
