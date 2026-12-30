@@ -5,7 +5,7 @@
 나오는 것
 - narration.mp3        : edge-tts 한국어 음성
 - reels.mp4            : 1080x1920, 30fps, H.264/AAC 세로 영상
-                         (이미지 줌인/팬 + 상단 [광고] 배지 + 하단 대가성 문구 + 자막)
+                         (이미지 줌인/팬 + 우측 상단 '광고' 배지 + 하단 대가성 문구 + 자막)
 - cards/card_01.jpg... : 1080x1350 인스타 카드뉴스 4~6장
 
 필요 프로그램: ffmpeg / ffprobe (PATH 에 있어야 함)
@@ -33,8 +33,9 @@ W, H = 1080, 1920            # 쇼츠·릴스 세로 영상
 CARD_W, CARD_H = 1080, 1350  # 인스타 카드뉴스 (4:5)
 FPS = 30
 
-# 릴스 하단 ‘안전 영역’: 인스타/유튜브 UI(캡션·버튼)가 가리는 곳을 피해 문구를 놓는다
-BADGE_TOP = 76                                  # [광고] 배지 y
+# 릴스 ‘안전 영역’: 인스타/유튜브 UI(캡션·버튼·상단 아이콘)가 가리는 곳을 피해 문구를 놓는다
+AD_BADGE_RIGHT = 48                             # 우측 상단 '광고' 배지: 화면 오른쪽 여백
+AD_BADGE_TOP = 150                              # 우측 상단 '광고' 배지: 화면 위쪽 여백
 DISCLOSURE_BOTTOM_MARGIN = 340                  # 화면 맨 아래에서 이만큼 위에 문구 바
 DISCLOSURE_BAR_H = 136
 
@@ -284,16 +285,32 @@ def draw_disclosure(
     return bar_h
 
 
-def draw_ad_badge(draw: ImageDraw.ImageDraw, x: int, y: int, scale: float = 1.0):
-    """상단 [광고] 배지."""
+def draw_ad_badge(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    scale: float = 1.0,
+    text: str = "[광고]",
+    anchor: str = "left",
+):
+    """상단 광고 배지(반투명 어두운 바탕 + 흰색 굵은 글씨 + 얇은 테두리).
+
+    anchor="right" 면 x 를 배지의 오른쪽 끝 좌표로 본다(우측 상단 배치용).
+    그린 배지의 [왼쪽, 위, 오른쪽, 아래] 좌표를 돌려준다.
+    """
     font = load_font(int(42 * scale), bold=True)
-    text = "[광고]"
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     pad_x, pad_y = int(26 * scale), int(14 * scale)
     w, h = tw + pad_x * 2, th + pad_y * 2
-    draw.rounded_rectangle([x, y, x + w, y + h], radius=int(18 * scale), fill=(0, 0, 0, 190))
+    if anchor == "right":
+        x = x - w
+    draw.rounded_rectangle(
+        [x, y, x + w, y + h], radius=int(18 * scale),
+        fill=(0, 0, 0, 180), outline=(255, 255, 255, 170), width=max(1, int(2 * scale)),
+    )
     draw.text((x + pad_x - bbox[0], y + pad_y - bbox[1]), text, font=font, fill=WHITE)
+    return [x, y, x + w, y + h]
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -441,11 +458,21 @@ def _subtitle_style() -> str:
 # ──────────────────────────────────────────────────────────────────────
 # 9:16 릴스(쇼츠) 영상
 # ──────────────────────────────────────────────────────────────────────
-def make_frame_overlay(out_png: str | Path, disclosure: str = config.DISCLOSURE) -> Path:
-    """영상 위에 항상 얹히는 투명 PNG: 상단 [광고] 배지 + 하단 대가성 문구."""
+def make_frame_overlay(
+    out_png: str | Path,
+    disclosure: str = config.DISCLOSURE,
+    ad_badge: bool | None = None,
+) -> Path:
+    """영상 위에 항상 얹히는 투명 PNG: 우측 상단 '광고' 배지 + 하단 대가성 문구.
+
+    ad_badge 를 비우면 AD_BADGE_ENABLED 환경변수(기본 켜짐)를 따른다.
+    """
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw_ad_badge(draw, 40, BADGE_TOP, scale=1.0)
+    if ad_badge is None:
+        ad_badge = config.ad_badge_enabled()
+    if ad_badge:
+        draw_ad_badge(draw, W - AD_BADGE_RIGHT, AD_BADGE_TOP, scale=1.0, text="광고", anchor="right")
     draw_disclosure(draw, W, H - DISCLOSURE_BOTTOM_MARGIN, text=disclosure,
                     font_size=27, min_height=DISCLOSURE_BAR_H)
     out = Path(out_png)
@@ -541,7 +568,7 @@ def build_reels_video(
 
     # 자막 파일
     srt = build_srt(chunks, [(a, b) for a, b in timings], work / "subs.srt")
-    # 상단 배지 + 하단 문구 오버레이
+    # 우측 상단 '광고' 배지 + 하단 문구 오버레이
     frame_png = make_frame_overlay(work / "frame.png", disclosure=disclosure)
 
     style = _subtitle_style()

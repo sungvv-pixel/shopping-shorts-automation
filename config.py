@@ -90,6 +90,11 @@ def public_media_base_url() -> str:
     return f"https://{owner}.github.io/{name}"
 
 
+def ad_badge_enabled() -> bool:
+    """영상 우측 상단 '광고' 배지 자동 삽입 여부. 기본 켜짐, AD_BADGE_ENABLED=0/false/off 면 끈다."""
+    return env("AD_BADGE_ENABLED", default="1").lower() not in ("0", "false", "no", "off")
+
+
 def max_images() -> int:
     """상품당 가져올 최대 사진 수."""
     try:
