@@ -37,6 +37,7 @@ shopping-shorts-automation/
 ├── config.py                 ← 공통 설정·대가성 문구·시트 컬럼명
 ├── fetch_product.py          ← ① 시트에서 다음 상품 읽기 + ② 드라이브 사진 내려받기
 ├── generate_content.py       ← ③ Claude로 대본·제목·카드·스레드·네이버 클립 문구 생성 (+ 성우 자동 선택)
+├── benchmark.py              ← 잘 나가는 쇼츠(조회수 상위) 메타데이터 수집 → 대본 참고 자료·참고 링크 저장
 ├── voice_select.py           ← 상품 분위기별 무료 한국어 성우·속도·높낮이 검증(안전 범위 클램핑)
 ├── make_media.py             ← ④ 음성(TTS) + 9:16 영상(광고 배지·대가성 문구·자막) + 카드뉴스
 ├── publish.py                ← ⑤ 유튜브·인스타·스레드 업로드, ⑥ 링크 페이지 갱신, ⑦ 네이버 클립 문안, ⑧ 시트 기록
@@ -156,6 +157,7 @@ shopping-shorts-automation/
    - User Type: **외부** → 만들기
    - 앱 이름 `쇼핑쇼츠 자동화`, 사용자 지원 이메일·개발자 연락처: 본인 이메일 → 저장
    - **범위(Scopes)** → 범위 추가 또는 삭제 → `https://www.googleapis.com/auth/youtube.upload` 검색해 체크 → 업데이트 → 저장
+   - (선택·📊 벤치마크 분석용) `https://www.googleapis.com/auth/youtube.readonly` 도 검색해 함께 체크해 두면 잘 나가는 쇼츠 분석까지 켜집니다. (아래 📊 안내 참고)
    - **테스트 사용자** → 본인 구글 이메일 추가
    - **게시 상태** → "앱 게시(프로덕션으로 게시)" 로 바꿔 두세요.
      ⚠️ 테스트 상태로 두면 Refresh Token이 **7일 만에 만료**됩니다. 본인만 쓰는 앱이라 게시해도 확인 절차는 필요 없습니다.
@@ -164,7 +166,9 @@ shopping-shorts-automation/
    - **클라이언트 ID**와 **클라이언트 보안 비밀번호**를 복사해 둡니다.
 3. [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground) 접속
    - 오른쪽 위 **⚙️(설정)** → **Use your own OAuth credentials** 체크 → 2번에서 받은 클라이언트 ID·보안 비밀번호 입력
-   - 왼쪽 **Step 1** 의 입력칸에 `https://www.googleapis.com/auth/youtube.upload` 를 직접 입력 → **Authorize APIs**
+   - 왼쪽 **Step 1** 의 입력칸에 아래 범위를 빈칸으로 구분해 직접 입력 → **Authorize APIs**
+     - 업로드(필수): `https://www.googleapis.com/auth/youtube.upload`
+     - 벤치마크 분석(선택): `https://www.googleapis.com/auth/youtube.readonly`
    - 본인 구글 계정 선택 → "Google에서 확인하지 않은 앱" 이 나오면 **고급 → (앱 이름)(으)로 이동** → 허용
    - **Step 2** → **Exchange authorization code for tokens** → **Refresh token** 을 복사
 4. Secrets에 넣습니다: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`
@@ -172,6 +176,22 @@ shopping-shorts-automation/
 
 > 📌 유튜브 하루 업로드 한도: YouTube Data API 무료 할당량(10,000 units/일)으로 **하루 최대 6개** 업로드까지 가능합니다. 이 자동화는 하루 3개 실행이라 충분합니다.
 > 📌 유튜브의 '유료 프로모션' 체크박스는 API로 켤 수 없습니다. 영상 설명에 `[광고]` 문구가 자동으로 들어가니, 필요하면 YouTube Studio에서 직접 체크하세요.
+
+### 📊 잘 나가는 쇼츠 벤치마크 분석 (기본 켜짐)
+
+대본을 만들기 전에 **상품명으로 유튜브 쇼츠를 조회수 순으로 검색**해서, 상위 쇼츠의 **메타데이터(제목·조회수·길이·채널명·설명 앞부분)만** 참고 자료로 모읍니다.
+영상·음성·자막은 내려받지 않고, 참고 자료는 Claude 프롬프트에만 쓰입니다(원본 문구 복사 금지 지침 포함).
+
+- **반영되는 것**: ① 초반 3초 후킹 패턴(hook·첫 장면) ② 인기 쇼츠 평균 길이에 맞춘 장면표(subtitles) 구성 ③ 장점 부각 포인트 ④ 마지막 장면·카드의 질문형 댓글 CTA
+- **참고한 쇼츠 링크는 어디에 남나요?** (직접 눌러 볼 수 있습니다)
+  1. Actions 실행 로그의 `📊 벤치마크` · `🔗 벤치마크 참고 쇼츠 링크` 줄
+  2. 아티팩트(output zip) 안 각 상품 폴더의 `benchmark_refs.json` (제목·URL·조회수·길이·채널)
+  3. 같은 폴더 `content.json` 의 `benchmark_refs` 항목
+  4. 승인 화면이 읽는 `docs/preview.json` 항목의 `content.benchmark_refs`
+- **필요한 것**: 위 5단계에서 `youtube.readonly` 범위를 함께 넣어 Refresh Token을 발급해야 실제로 조회합니다. 이미 업로드용 토큰만 있는 경우에는 `YOUTUBE_REFRESH_TOKEN` 만 새 토큰으로 바꾸면 됩니다.
+  범위가 없거나 할당량 초과·네트워크 오류가 나면 **경고 로그만 남기고 참고 자료 없이 기존 방식 그대로** 대본을 만듭니다(파이프라인은 멈추지 않음).
+- **비용**: 추가 유료 API 없음. YouTube Data API 무료 할당량(하루 10,000 units)에서 1회 약 101 units(search.list 100 + videos.list 1)를 씁니다.
+- **끄기**: Secrets 표의 `BENCHMARK_ENABLED` 에 `0` 을 넣거나, 로컬 실행 시 `BENCHMARK_ENABLED=0 python main.py`.
 
 ---
 
@@ -320,6 +340,8 @@ shopping-shorts-automation/
 | `IG_API_VERSION` | 선택 | 비우면 `v21.0` |
 | `MAX_IMAGES` | 선택 | 상품당 사진 수. 비우면 `4` (1~6) |
 | `AD_BADGE_ENABLED` | 선택 | 영상 우측 상단 `광고` 배지 자동 삽입. 비워 두면 켜짐(기본값), 끄려면 `.github/workflows/daily.yml` 의 파이프라인 실행 `env` 에 `AD_BADGE_ENABLED: "0"` 을 추가하거나 로컬 실행 시 `AD_BADGE_ENABLED=0 python main.py` |
+| `BENCHMARK_ENABLED` | 선택 | 잘 나가는 쇼츠 분석(인기 쇼츠 메타데이터 → 대본 반영) 자동 실행. 비워 두면 켜짐(기본값). 끄려면 `0` (또는 `false`/`no`/`off`) |
+| `BENCHMARK_MAX_RESULTS` | 선택 | 대본 참고 자료로 넣을 인기 쇼츠 개수. 비우면 `8` (3~15) |
 
 > 💡 "필수"는 시트·드라이브·AI 부분입니다. 유튜브·인스타·스레드는 원하는 것만 넣으면 되고, 넣지 않은 채널은 건너뜁니다.
 
@@ -395,6 +417,7 @@ shopping-shorts-automation/
 | 링크 모음 페이지·공개 미디어 | GitHub Pages | **0원** |
 | 영상·이미지·음성 제작 | FFmpeg · Python · edge-tts | **0원** |
 | 유튜브·인스타·스레드 게시 | 공식 API | **0원** |
+| 잘 나가는 쇼츠 벤치마크 검색 | YouTube Data API (무료 할당량 하루 10,000 units, 1회 약 101 units) | **0원** |
 | AI 대본·문구 | Claude API (사용량 과금) | **월 수천 원 이내** (하루 3건 기준) |
 
 ---

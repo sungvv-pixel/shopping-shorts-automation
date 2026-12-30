@@ -4,6 +4,11 @@
 - ANTHROPIC_API_KEY : Anthropic Console 에서 발급한 API 키 (필수)
 - ANTHROPIC_MODEL   : 사용할 모델 (기본 claude-sonnet-5-5)
 - PUBLIC_LINKS_URL  : 인스타·스레드 프로필 링크 페이지 주소 (캡션 안내문에 사용, 선택)
+- BENCHMARK_ENABLED : 잘 나가는 쇼츠 벤치마크 분석(기본 켜짐, 0/false/no/off 면 끔)
+
+참고 자료
+- 벤치마크(인기 쇼츠 메타데이터)가 있으면 프롬프트에 참고 자료 블록으로 넣고,
+  참고한 쇼츠 링크 목록은 결과물(content.json·preview.json)의 benchmark_refs 에 함께 저장한다.
 
 지켜야 할 규칙(프롬프트에 강제 + 코드에서 한 번 더 검사)
 1. 직접 써본 것처럼 쓰는 거짓 경험담 금지
@@ -21,6 +26,7 @@ import os
 import re
 from typing import Any
 
+import benchmark
 import config
 import voice_select
 
@@ -175,7 +181,7 @@ def _model_name() -> str:
     return config.env("ANTHROPIC_MODEL", default=DEFAULT_MODEL) or DEFAULT_MODEL
 
 
-def _build_user_prompt(product: dict[str, Any]) -> str:
+def _build_user_prompt(product: dict[str, Any], benchmark_block: str = "") -> str:
     memo = product.get("memo") or "(적혀 있지 않음)"
     channels = []
     if str(product.get("link") or "").strip():
@@ -183,17 +189,22 @@ def _build_user_prompt(product: dict[str, Any]) -> str:
     if str(product.get("naver_link") or "").strip():
         channels.append("네이버 쇼핑 커넥트 링크")
     channel_text = ", ".join(channels) or "(링크 정보 없음)"
-    return (
+    prompt = (
         "다음 상품으로 유튜브 쇼츠(15초 세로 영상), 인스타그램 릴스·카드뉴스, 스레드 게시물, 네이버 클립 문안을 만들어 주세요.\n\n"
         f"- 상품명: {product.get('name', '')}\n"
         f"- 특징 메모: {memo}\n"
         f"- 연결된 제휴 채널: {channel_text}\n"
         "- 타깃: 스마트폰으로 숏폼을 보는 30~50대 한국 소비자\n"
-        "- 영상 길이: 약 15초 (나레이션은 초당 약 5~6글자 속도로 읽힙니다)\n\n"
-        "요청 사항:\n"
+        "- 영상 길이: 약 15초 (나레이션은 초당 약 5~6글자 속도로 읽힙니다)\n"
+    )
+    if benchmark_block:
+        # 잘 나가는 쇼츠 메타데이터 참고 자료 (benchmark.py 가 만들어 준 블록)
+        prompt += "\n" + benchmark_block + "\n"
+    prompt += (
+        "\n요청 사항:\n"
         "1. hook 은 첫 2초에 궁금증을 남기는 한 문장으로.\n"
         "2. narration 은 정보 전달 중심의 담백한 존댓말 15초 분량. 특징 메모에 없는 사실은 절대 지어내지 마세요.\n"
-        "3. subtitles 는 narration 을 장면 순서대로 4~7개로 나눈 자막. 각 10자 이내(띄어쓰기 포함, 한 줄에 들어가야 함). 단어나 숫자 중간에서 끊지 마세요.\n"
+        "3. subtitles 는 narration 을 장면 순서대로 4~7개로 나눈 자막(장면표). 각 10자 이내(띄어쓰기 포함, 한 줄에 들어가야 함). 단어나 숫자 중간에서 끊지 마세요.\n"
         "4. cards 는 카드뉴스 4~6장(표지 1 + 핵심 포인트 + 마지막 안내장).\n"
         "5. youtube.title 은 검색될 만한 핵심 단어 포함, 40자 이내. youtube.description 은 2~4줄.\n"
         "6. instagram.caption 은 첫 줄이 후킹인 3~5줄. 링크는 캡션에 넣지 말고 '프로필 링크' 안내만.\n"
@@ -205,9 +216,17 @@ def _build_user_prompt(product: dict[str, Any]) -> str:
         "12. voice 는 상품 분위기에 맞는 성우 1명(위 [성우 자동 선택] 기준), voice_rate 는 +5%~+18%, "
         "voice_pitch 는 -4Hz~+5Hz 범위에서 대본 톤에 맞게 고르고, voice_reason 에 한 줄로 이유를 적으세요."
     )
+    if benchmark_block:
+        prompt += (
+            "\n13. 위 [잘 나가는 쇼츠 참고 자료]가 있으면 그 규칙대로 반영하세요: "
+            "초반 3초 후킹 패턴(hook·첫 장면), 권장 길이와 장면표(subtitles) 구성, 장점 부각 포인트, "
+            "마지막 장면·카드의 질문형 댓글 CTA. 단, 제목·설명 문구는 그대로 옮기지 말고 "
+            "이 상품에 맞는 새로운 문장으로 써야 하며, 참고 자료의 수치·가격·스펙은 절대 쓰지 마세요."
+        )
+    return prompt
 
 
-def _call_claude(product: dict[str, Any], extra_note: str = "") -> dict[str, Any]:
+def _call_claude(product: dict[str, Any], extra_note: str = "", benchmark_block: str = "") -> dict[str, Any]:
     try:
         import anthropic
     except ImportError as exc:  # pragma: no cover
@@ -215,7 +234,7 @@ def _call_claude(product: dict[str, Any], extra_note: str = "") -> dict[str, Any
 
     api_key = config.env("ANTHROPIC_API_KEY", required=True)
     client = anthropic.Anthropic(api_key=api_key)
-    user_prompt = _build_user_prompt(product)
+    user_prompt = _build_user_prompt(product, benchmark_block=benchmark_block)
     if extra_note:
         user_prompt += "\n\n[추가 주의] " + extra_note
 
@@ -516,7 +535,10 @@ def finalize_content(raw: dict[str, Any], product: dict[str, Any]) -> dict[str, 
 
 def generate_content(product: dict[str, Any]) -> dict[str, Any]:
     """상품 정보 → 콘텐츠 dict. 금지 표현이 나오면 한 번 더 다듬어 요청한다."""
-    raw = _call_claude(product)
+    # 잘 나가는 쇼츠 참고 자료(메타데이터)는 한 번만 모아 두고 재시도 때도 같은 블록을 쓴다.
+    # 참고한 쇼츠의 링크 목록(benchmark_refs)도 결과물에 함께 남겨 사용자가 직접 눌러 볼 수 있게 한다.
+    benchmark_block, benchmark_refs = benchmark.get_benchmark(product)
+    raw = _call_claude(product, benchmark_block=benchmark_block)
     check_text = " ".join(
         [
             str(raw.get("hook") or ""),
@@ -549,9 +571,10 @@ def generate_content(product: dict[str, Any]) -> dict[str, Any]:
             "단어나 숫자 중간에서 끊기지 않게 다시 나눠 주세요."
         )
     if notes:
-        raw = _call_claude(product, extra_note=" ".join(notes))
+        raw = _call_claude(product, extra_note=" ".join(notes), benchmark_block=benchmark_block)
 
     content = finalize_content(raw, product)
+    content["benchmark_refs"] = benchmark_refs
 
     # 최종 안전 점검: 대가성 문구가 반드시 들어갔는지
     for sentence in content["disclosures"]:

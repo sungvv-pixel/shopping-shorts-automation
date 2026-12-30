@@ -95,6 +95,20 @@ def ad_badge_enabled() -> bool:
     return env("AD_BADGE_ENABLED", default="1").lower() not in ("0", "false", "no", "off")
 
 
+def benchmark_enabled() -> bool:
+    """잘 나가는 쇼츠 벤치마크 분석(인기 쇼츠 메타데이터 → 대본·장면표 반영) 여부.
+    기본 켜짐, BENCHMARK_ENABLED=0/false/no/off 면 끈다."""
+    return env("BENCHMARK_ENABLED", default="1").lower() not in ("0", "false", "no", "off")
+
+
+def benchmark_max_results() -> int:
+    """대본 프롬프트에 참고 자료로 넣을 인기 쇼츠 최대 개수 (기본 8, 3~15)."""
+    try:
+        return max(3, min(15, int(env("BENCHMARK_MAX_RESULTS", default="8"))))
+    except ValueError:
+        return 8
+
+
 def max_images() -> int:
     """상품당 가져올 최대 사진 수."""
     try:

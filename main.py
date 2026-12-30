@@ -252,6 +252,17 @@ def build_preview(product: dict) -> int:
         # AI 문구 생성
         content = generate_content.generate_content(product)
         (run_dir / "content.json").write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+        # 벤치마크로 참고한 인기 쇼츠 링크를 따로 저장 (사용자가 직접 눌러 보는 용도)
+        refs = content.get("benchmark_refs") or []
+        if refs:
+            refs_path = run_dir / "benchmark_refs.json"
+            refs_path.write_text(json.dumps(refs, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"🔗 벤치마크 참고 쇼츠 링크 {len(refs)}개 저장: {refs_path.name}")
+            for ref in refs:
+                print(
+                    f"   - [조회수 {ref.get('views_text', '?')} · {ref.get('duration', 0)}초] "
+                    f"{ref.get('title', '')} — {ref.get('url', '')}"
+                )
         print(f"✍️ 나레이션: {content['narration']}")
         print(f"📌 대가성 문구({len(disclosures)}개): {' / '.join(disclosures)}")
 
